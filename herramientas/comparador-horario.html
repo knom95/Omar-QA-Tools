@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Comparador de zonas horarias</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: system-ui, -apple-system, sans-serif; background: #f5f5f3; color: #1a1a1a; padding: 2rem 1rem; min-height: 100vh; }
+  .container { max-width: 700px; margin: 0 auto; }
+  h1 { font-size: 18px; font-weight: 500; margin-bottom: 1.5rem; }
+  .clock-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; margin-bottom: 1.5rem; }
+  .clock-card { background: #fff; border: 0.5px solid rgba(0,0,0,0.12); border-radius: 12px; padding: 1rem 1.25rem; }
+  .clock-label { font-size: 12px; color: #666; margin-bottom: 4px; font-weight: 500; }
+  .clock-time { font-size: 32px; font-weight: 500; color: #1a1a1a; font-variant-numeric: tabular-nums; margin-bottom: 2px; }
+  .clock-date { font-size: 12px; color: #888; }
+  .divider { border: none; border-top: 0.5px solid rgba(0,0,0,0.1); margin: 1.25rem 0; }
+  .section-label { font-size: 13px; font-weight: 500; color: #666; margin-bottom: 0.75rem; }
+  .row { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; flex-wrap: wrap; }
+  .lbl { font-size: 13px; color: #555; min-width: 170px; }
+  .iso-input { font-size: 13px; font-family: 'SF Mono', 'Fira Code', monospace; flex: 1; min-width: 200px; padding: 8px 10px; border: 0.5px solid rgba(0,0,0,0.18); border-radius: 8px; background: #fff; color: #1a1a1a; outline: none; }
+  .iso-input:focus { border-color: rgba(0,0,0,0.35); box-shadow: 0 0 0 3px rgba(0,0,0,0.06); }
+  .time-input { width: 150px; padding: 8px 10px; border: 0.5px solid rgba(0,0,0,0.18); border-radius: 8px; font-size: 14px; background: #fff; color: #1a1a1a; outline: none; }
+  .time-input:focus { border-color: rgba(0,0,0,0.35); box-shadow: 0 0 0 3px rgba(0,0,0,0.06); }
+  .region-sel { font-size: 13px; flex: 1; max-width: 280px; padding: 8px 10px; border: 0.5px solid rgba(0,0,0,0.18); border-radius: 8px; background: #fff; color: #1a1a1a; outline: none; }
+  .error-msg { font-size: 12px; color: #c0392b; margin: 4px 0 0 180px; display: none; }
+
+  @media (prefers-color-scheme: dark) {
+    body { background: #1a1a1a; color: #e8e8e8; }
+    .clock-card { background: #242424; border-color: rgba(255,255,255,0.1); }
+    .clock-time { color: #e8e8e8; }
+    .iso-input, .time-input, .region-sel { background: #242424; color: #e8e8e8; border-color: rgba(255,255,255,0.15); }
+    h1 { color: #e8e8e8; }
+  }
+</style>
+</head>
+<body>
+<div class="container">
+  <h1>Comparador de zonas horarias</h1>
+
+  <div class="clock-grid" id="clock-grid"></div>
+
+  <hr class="divider">
+
+  <p class="section-label">Modificar cualquier campo para ver equivalencias</p>
+
+  <div class="row">
+    <span class="lbl">🌐 UTC — ISO 8601</span>
+    <input type="text" class="iso-input" id="input-iso" spellcheck="false" autocomplete="off" />
+  </div>
+  <div class="error-msg" id="iso-error">Formato no reconocido. Ejemplo: 2026-05-13T22:30:00.000Z</div>
+
+  <div class="row" style="margin-top:12px;">
+    <span class="lbl">🌐 UTC — hora</span>
+    <input type="time" class="time-input" id="input-utc" />
+  </div>
+
+  <div class="row">
+    <span class="lbl">🇲🇽 México</span>
+    <input type="time" class="time-input" id="input-mx" />
+  </div>
+
+  <div class="row">
+    <span class="lbl">🇧🇷 Brasil — región</span>
+    <select class="region-sel" id="brazil-region">
+      <option value="America/Sao_Paulo" selected>São Paulo / Brasília (GMT-3)</option>
+      <option value="America/Fortaleza">Ceará / Fortaleza (GMT-3)</option>
+      <option value="America/Recife">Pernambuco / Recife (GMT-3)</option>
+      <option value="America/Belem">Pará / Belém (GMT-3)</option>
+      <option value="America/Manaus">Amazonas / Manaus (GMT-4)</option>
+      <option value="America/Rio_Branco">Acre / Rio Branco (GMT-5)</option>
+      <option value="America/Cuiaba">Mato Grosso / Cuiabá (GMT-4)</option>
+      <option value="America/Campo_Grande">Mato Grosso do Sul (GMT-4)</option>
+    </select>
+  </div>
+  <div class="row">
+    <span class="lbl"></span>
+    <input type="time" class="time-input" id="input-br" />
+  </div>
+</div>
+
+<script>
+function getBrTz() { return document.getElementById('brazil-region').value; }
+
+function partsInTz(date, tz) {
+  const p = new Intl.DateTimeFormat('en-US', {
+    timeZone: tz, hour: '2-digit', minute: '2-digit',
+    hourCycle: 'h23', year: 'numeric', month: '2-digit', day: '2-digit'
+  }).formatToParts(date);
+  const g = t => p.find(x => x.type === t)?.value;
+  return { h: g('hour'), m: g('minute'), Y: g('year'), M: g('month'), D: g('day') };
+}
+
+function fmtHHMM(h, m) { return `${String(h).padStart(2,'0')}:${String(m).padStart(2,'0')}`; }
+
+function fmtDate(Y, M, D) {
+  // Se fija UTC para que la zona del navegador no recorra el día
+  return new Date(Date.UTC(Y, M - 1, D)).toLocaleDateString('es-MX', { timeZone:'UTC', weekday:'short', day:'numeric', month:'short', year:'numeric' });
+}
+
+function renderCards(utcDate) {
+  const brTz = getBrTz();
+  const brText = document.getElementById('brazil-region').selectedOptions[0]?.text?.split('/')[0]?.trim() || 'Brasil';
+  const defs = [
+    { flag:'🌐', name:'UTC',     tz:'UTC' },
+    { flag:'🇲🇽', name:'México', tz:'America/Mexico_City' },
+    { flag:'🇧🇷', name: brText, tz: brTz },
+  ];
+  document.getElementById('clock-grid').innerHTML = defs.map(({ flag, name, tz }) => {
+    const t = partsInTz(utcDate, tz);
+    return `<div class="clock-card">
+      <div class="clock-label">${flag} ${name}</div>
+      <div class="clock-time">${fmtHHMM(t.h, t.m)}</div>
+      <div class="clock-date">${fmtDate(t.Y, t.M, t.D)}</div>
+    </div>`;
+  }).join('');
+}
+
+// Instante que se muestra en pantalla
+let current = new Date();
+
+function syncAll(utcDate) {
+  current = utcDate;
+  renderCards(utcDate);
+  document.getElementById('input-iso').value = utcDate.toISOString().replace(/\.\d{3}Z$/, '.000Z');
+  document.getElementById('input-utc').value = fmtHHMM(...Object.values(partsInTz(utcDate, 'UTC')).slice(0,2));
+  document.getElementById('input-mx').value  = fmtHHMM(...Object.values(partsInTz(utcDate, 'America/Mexico_City')).slice(0,2));
+  document.getElementById('input-br').value  = fmtHHMM(...Object.values(partsInTz(utcDate, getBrTz())).slice(0,2));
+  document.getElementById('iso-error').style.display = 'none';
+}
+
+// Convierte una hora de la zona tz a UTC, conservando la fecha que muestra la tarjeta de esa zona
+function localTimeToUTC(h, m, tz) {
+  const { Y, M, D } = partsInTz(current, tz);
+  const target = Date.UTC(Y, M - 1, D, h, m);
+  let utc = target;
+  // Segunda pasada por si hay un cambio de horario entre ambos instantes
+  for (let i = 0; i < 2; i++) {
+    const p = partsInTz(new Date(utc), tz);
+    utc += target - Date.UTC(p.Y, p.M - 1, p.D, p.h, p.m);
+  }
+  return new Date(utc);
+}
+
+// El campo es UTC: si la fecha y hora no traen zona, se interpretan como UTC y no como hora del navegador
+function parseIso(text) {
+  const t = text.trim();
+  const sinZona = /^\d{4}-\d{2}-\d{2}[T ]\d{2}:\d{2}(:\d{2}([.,]\d+)?)?$/i.test(t);
+  return new Date(sinZona ? t.replace(' ', 'T').replace(',', '.') + 'Z' : t);
+}
+
+// Init con hora actual
+syncAll(new Date());
+
+// ISO input
+document.getElementById('input-iso').addEventListener('paste', function() {
+  setTimeout(() => {
+    const d = parseIso(this.value);
+    if (!isNaN(d)) { syncAll(d); }
+    else { document.getElementById('iso-error').style.display = 'block'; }
+  }, 10);
+});
+document.getElementById('input-iso').addEventListener('change', function() {
+  const d = parseIso(this.value);
+  if (!isNaN(d)) { syncAll(d); }
+  else { document.getElementById('iso-error').style.display = 'block'; }
+});
+
+// Time inputs
+function onTime(key) {
+  const val = document.getElementById(`input-${key}`).value;
+  if (!val) return;
+  const [h, m] = val.split(':').map(Number);
+  const tz = key === 'br' ? getBrTz() : key === 'mx' ? 'America/Mexico_City' : 'UTC';
+  syncAll(localTimeToUTC(h, m, tz));
+}
+document.getElementById('input-utc').addEventListener('change', () => onTime('utc'));
+document.getElementById('input-mx').addEventListener('change',  () => onTime('mx'));
+document.getElementById('input-br').addEventListener('change',  () => onTime('br'));
+document.getElementById('brazil-region').addEventListener('change', () => onTime('br'));
+</script>
+</body>
+</html>
