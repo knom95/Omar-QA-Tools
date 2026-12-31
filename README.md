@@ -23,3 +23,27 @@ Para instalarla:
 1. En la página principal del repositorio, pulsa **Code → Download ZIP** y descomprime el archivo.
 2. Abre `chrome://extensions` (o `edge://extensions`) y activa el **Modo de desarrollador**.
 3. Pulsa **Cargar descomprimida** y elige la carpeta `extensiones/dictado-voz`.
+
+## ⭐ Interceptor
+
+Extensión de Chrome para probar cómo responde una aplicación cuando algo cambia en la red, sin tocar el servidor ni el código.
+
+![Panel de reglas del Interceptor](capturas/interceptor/1-panel-de-reglas.png)
+
+**Qué puedes hacer con ella**
+
+- Simular respuestas de API y códigos de error, como un 503 al pagar.
+- Redirigir peticiones y cambiar de ambiente.
+- Modificar headers, parámetros, body y User-Agent.
+- Insertar scripts o estilos, bloquear peticiones y agregar retrasos.
+- Organizar las reglas en grupos, importarlas y exportarlas.
+
+| Simular una respuesta | Redirigir una petición |
+| --- | --- |
+| ![Editor de respuesta simulada](capturas/interceptor/2-simular-respuesta.png) | ![Editor de redirección](capturas/interceptor/3-redirigir-peticion.png) |
+
+| Modificar headers | Reglas aplicadas en la pestaña |
+| --- | --- |
+| ![Editor de headers](capturas/interceptor/4-modificar-headers.png) | ![Popup con las reglas aplicadas](capturas/interceptor/5-popup.png) |
+
+Está en desarrollo y su código no es público. Las capturas usan datos ficticios.
