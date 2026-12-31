@@ -1,81 +1,81 @@
-# QA
+# Omar QA Tools
 
-Herramientas personales de QA.
+Personal QA tools.
 
-| Nombre | Tipo | Estado |
+| Name | Type | Status |
 | --- | --- | --- |
-| [Comparador de zonas horarias](#comparador-de-zonas-horarias) | Herramienta HTML | Lista para usar |
-| [Capturas de evidencia](#capturas-de-evidencia) | Herramienta HTML | Lista para usar |
-| [Dictado por voz](#dictado-por-voz) | Herramienta HTML | Lista para usar |
-| [Extensión de dictado por voz](#extensión-de-dictado-por-voz) | Extensión | 🧪 En pruebas |
-| [Interceptor](#interceptor) | Extensión | En desarrollo, solo capturas |
+| [Time Zone Comparator](#time-zone-comparator) | HTML tool | Ready to use |
+| [Evidence Board](#evidence-board) | HTML tool | Ready to use |
+| [Voice Dictation](#voice-dictation) | HTML tool | Ready to use |
+| [Voice Dictation Extension](#voice-dictation-extension) | Extension | 🧪 In testing |
+| [Interceptor](#interceptor) | Extension | In development, screenshots only |
 
-Las capturas de este README usan datos ficticios.
+The tools' interface is in Spanish. All screenshots use fictional data.
 
-## Herramientas
+## Tools
 
-Cada una es un solo archivo HTML, sin instalación. GitHub muestra el código del archivo, no la herramienta funcionando: para usarla, abre su enlace, descárgala con **Download raw file** y ábrela en tu navegador.
+Each tool is a single HTML file with nothing to install. GitHub shows the file's code, not the running tool: to use one, open its link, click **Download raw file** and open the file in your browser.
 
-### Comparador de zonas horarias
+### Time Zone Comparator
 
-Compara la hora y la fecha entre UTC, México y varias regiones de Brasil. Cambia cualquier hora, o pega una fecha ISO 8601, y las demás se actualizan.
+Compares the time and date across UTC, Mexico and several regions of Brazil. Change any time, or paste an ISO 8601 date, and the others update.
 
 📄 [comparador-horario.html](herramientas/comparador-horario.html)
 
-![Comparador con la misma hora en UTC, México y São Paulo](capturas/comparador-horario/comparador-horario.png)
+![Comparator showing the same moment in UTC, Mexico and São Paulo](capturas/comparador-horario/comparador-horario.png)
 
-### Capturas de evidencia
+### Evidence Board
 
-Pega o carga capturas de pantalla en una cuadrícula, anótalas con lápiz, líneas, flechas, rectángulos o círculos, etiqueta el ambiente y copia el resultado como imagen.
+Paste or load screenshots into a grid, annotate them with a pencil, lines, arrows, rectangles or circles, label the environment and copy the result as an image.
 
 📄 [capturas-evidencia.html](herramientas/capturas-evidencia.html)
 
-![Dos capturas de una tienda ficticia, con el total incorrecto señalado en rojo](capturas/capturas-evidencia/capturas-evidencia.png)
+![Two screenshots of a fictional store, with the wrong total marked in red](capturas/capturas-evidencia/capturas-evidencia.png)
 
-### Dictado por voz
+### Voice Dictation
 
-Transcribe tu voz a texto en Chrome o Edge. Di "enter" para saltar de línea o "viñeta" para hacer una lista, y guarda hasta cinco textos rápidos que se copian con las teclas 1 a 5.
+Transcribes your voice to text in Chrome or Edge, in Spanish or English. Say "enter" for a line break or "viñeta" for a bullet point, and save up to five quick texts that you can copy with keys 1 to 5.
 
 📄 [dictado-voz.html](herramientas/dictado-voz.html)
 
-![Dictado en curso, con textos rápidos guardados a la derecha](capturas/dictado-voz/dictado-voz.png)
+![Dictation in progress, with saved quick texts on the right](capturas/dictado-voz/dictado-voz.png)
 
-## Extensiones
+## Extensions
 
-### Extensión de dictado por voz
+### Voice Dictation Extension
 
-🧪 En pruebas. El mismo dictado, en un panel lateral de Chrome o Edge que sigue abierto al cambiar de pestaña.
+🧪 In testing. The same dictation tool in a Chrome or Edge side panel that stays open when you switch tabs.
 
 📁 [extensiones/dictado-voz](extensiones/dictado-voz)
 
-<img src="capturas/extension-dictado/panel-lateral.png" alt="Panel lateral de la extensión durante un dictado" width="360">
+<img src="capturas/extension-dictado/panel-lateral.png" alt="The extension's side panel during dictation" width="360">
 
-Para instalarla:
+To install it:
 
-1. En la página principal del repositorio, pulsa **Code → Download ZIP** y descomprime el archivo.
-2. Abre `chrome://extensions` (o `edge://extensions`) y activa el **Modo de desarrollador**.
-3. Pulsa **Cargar descomprimida** y elige la carpeta `extensiones/dictado-voz`.
+1. On the repository's main page, click **Code → Download ZIP** and unzip the file.
+2. Open `chrome://extensions` (or `edge://extensions`) and turn on **Developer mode**.
+3. Click **Load unpacked** and choose the `extensiones/dictado-voz` folder.
 
 ### Interceptor
 
-⭐ Extensión de Chrome para probar cómo responde una aplicación cuando algo cambia en la red, sin tocar el servidor ni el código.
+⭐ A Chrome extension for testing how an application responds when something changes on the network, without touching the server or the code.
 
-![Panel de reglas del Interceptor](capturas/interceptor/1-panel-de-reglas.png)
+![Interceptor rules panel](capturas/interceptor/1-panel-de-reglas.png)
 
-**Qué puedes hacer con ella**
+**What you can do with it**
 
-- Simular respuestas de API y códigos de error, como un 503 al pagar.
-- Redirigir peticiones y cambiar de ambiente.
-- Modificar headers, parámetros, body y User-Agent.
-- Insertar scripts o estilos, bloquear peticiones y agregar retrasos.
-- Organizar las reglas en grupos, importarlas y exportarlas.
+- Simulate API responses and error codes, such as a 503 at checkout.
+- Redirect requests and switch environments.
+- Modify headers, query parameters, request bodies and the User-Agent.
+- Inject scripts or styles, block requests and add delays.
+- Organize rules into groups, and import or export them.
 
-| Simular una respuesta | Redirigir una petición |
+| Simulate a response | Redirect a request |
 | --- | --- |
-| ![Editor de respuesta simulada](capturas/interceptor/2-simular-respuesta.png) | ![Editor de redirección](capturas/interceptor/3-redirigir-peticion.png) |
+| ![Simulated response editor](capturas/interceptor/2-simular-respuesta.png) | ![Redirect editor](capturas/interceptor/3-redirigir-peticion.png) |
 
-| Modificar headers | Reglas aplicadas en la pestaña |
+| Modify headers | Rules applied in the tab |
 | --- | --- |
-| ![Editor de headers](capturas/interceptor/4-modificar-headers.png) | ![Popup con las reglas aplicadas](capturas/interceptor/5-popup.png) |
+| ![Header editor](capturas/interceptor/4-modificar-headers.png) | ![Popup listing the applied rules](capturas/interceptor/5-popup.png) |
 
-Está en desarrollo y su código no es público.
+It is still in development and its source code is not public.
