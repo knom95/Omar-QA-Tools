@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="es-MX">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Dictado por Voz</title>
+<link rel="stylesheet" href="sidepanel.css">
+</head>
+<body>
+<div class="wrap">
+
+  <header>
+    <div>
+      <h1>🎙️ Dictado por Voz</h1>
+      <p>Herramienta QA — panel lateral, disponible en cualquier pestaña de esta ventana.</p>
+    </div>
+    <span class="badge">v1 · extensión</span>
+  </header>
+
+  <div class="unsupported" id="unsupported">
+    ⚠️ Este navegador no soporta reconocimiento de voz (Web Speech API) para extensiones.
+  </div>
+
+  <div class="status-row">
+    <div class="status-pill" id="statusPill">
+      <span class="dot"></span>
+      <span id="statusText">Listo — haz clic aquí y presiona T, o usa el botón</span>
+    </div>
+    <span class="kbd-hint"><kbd>T</kbd> dicta en el cuadro principal · <kbd>1</kbd>–<kbd>5</kbd> copian cada Texto rápido · funcionan con el panel enfocado (clic aquí) y fuera de cualquier campo de texto</span>
+  </div>
+
+  <div class="layout">
+
+    <!-- Cuadro principal -->
+    <div class="panel">
+      <textarea id="transcript" placeholder="Haz clic aquí, presiona la tecla T (o el botón del micrófono) y empieza a hablar. El texto transcrito aparecerá aquí, agregándose al final cada vez que dictes."></textarea>
+      <div class="interim" id="interim"></div>
+
+      <div class="controls">
+        <div class="controls-left">
+          <button id="micBtn">
+            <span class="mic-icon">🎤</span>
+            <span id="micBtnLabel">Dictar (T)</span>
+          </button>
+          <select id="langSelect" title="Idioma de reconocimiento">
+            <option value="es-MX" selected>Español (México)</option>
+            <option value="es-ES">Español (España)</option>
+            <option value="en-US">English (US)</option>
+          </select>
+        </div>
+        <div class="controls-right">
+          <button id="copyBtn" class="ghost">📋 Copiar</button>
+          <button id="clearBtn" class="ghost">🗑️ Limpiar</button>
+        </div>
+      </div>
+
+      <div class="meta-row">
+        <span id="wordCount">0 palabras</span>
+        <span id="charCount">0 caracteres</span>
+      </div>
+
+      <div style="margin-top:10px;">
+        <button id="openPermissionBtn" class="ghost" style="font-size:12px; padding:6px 10px;" title="Abre una pestaña normal donde Chrome sí puede pedirte el permiso de micrófono (el panel lateral no puede mostrar ese aviso)">🔑 ¿No te deja dictar? Conceder permiso de micrófono</button>
+      </div>
+    </div>
+
+    <!-- Textos rápidos -->
+    <div class="panel">
+      <p class="panel-title">Textos rápidos <span class="hint">dicta o escribe · 1–5 copia</span></p>
+      <button id="saveAllBtn" class="ghost" style="margin-bottom:10px; width:100%; justify-content:center;">💾 Guardar todos los Textos rápidos</button>
+      <div class="slots-list" id="slotsList"><!-- generado por JS --></div>
+    </div>
+
+  </div>
+
+  <div class="footer-note">
+    <strong>Cómo funciona:</strong> usa la Web Speech API del navegador (requiere conexión a internet y permiso de micrófono la primera vez que lo uses desde esta extensión). El texto nuevo dictado se <strong>agrega al final</strong> del cuadro activo; puedes editar libremente con el mouse/teclado en cualquier momento.
+    <br><strong>Panel lateral:</strong> ábrelo con el ícono de la extensión o con <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>Espacio</kbd> (<kbd>Cmd</kbd>+<kbd>Shift</kbd>+<kbd>Espacio</kbd> en Mac). Se queda fijo a un lado aunque cambies de pestaña dentro de esta ventana de Chrome/Edge, así que puedes dictar aquí y luego hacer clic en cualquier otra pestaña para pegar el texto sin que el panel se cierre.
+    <br><strong>Atajos T / 1–5:</strong> funcionan con el cursor dentro de este panel pero fuera de cualquier cuadro de texto (haz clic en un espacio vacío del panel, por ejemplo este texto, y ya puedes usarlos). Si el cursor está dentro de un cuadro de texto, T/1–5 se escriben como caracteres normales.
+    <br><strong>Comandos de voz:</strong> di <strong>"enter"</strong> mientras dictas para hacer un salto de línea, o <strong>"viñeta"</strong> para iniciar una línea con formato de viñeta (•). Decir <strong>"enter"</strong> dentro de una viñeta hace el salto y también la termina.
+    <br><strong>Guardado:</strong> el botón 💾 de cada Texto rápido (o "Guardar todos") lo guarda en este navegador para que no se pierda entre sesiones; también se autoguarda mientras escribes o dictas.
+  </div>
+
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script src="sidepanel.js"></script>
+</body>
+</html>

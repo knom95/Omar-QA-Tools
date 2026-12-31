@@ -408,6 +408,7 @@
   // ---------- Estado del reconocimiento de voz ----------
   let recognition = null;
   let wantListening = false;     // el usuario quiere seguir escuchando
+  let endedWithError = false;    // el navegador lanza onend después de onerror; conserva el mensaje
   let userInitiatedStop = false; // distingue stop manual de un cierre inesperado del navegador
   let currentTarget = transcriptEl;
   let currentLabel = 'el cuadro principal';
@@ -569,6 +570,7 @@
 
     recognition.onerror = function(event){
       if (event.error === 'no-speech') return; // no es grave, onend decide si reinicia
+      endedWithError = true;
       userInitiatedStop = true; // evita auto-restart tras un error real
       if (event.error === 'not-allowed' || event.error === 'service-not-allowed'){
         setStatus('error', 'Permiso de micrófono denegado. Revisa los permisos del sitio.');
@@ -579,7 +581,9 @@
       }
       wantListening = false;
       pendingTarget = null;
-      setListeningUI(false);
+      // Sin setListeningUI(false): pondría "Listo…" y taparía el mensaje de error
+      refreshMicButtonsUI();
+      clearAllInterims();
     };
 
     recognition.onend = function(){
@@ -594,6 +598,10 @@
       }
       wantListening = false;
       userInitiatedStop = false;
+      if (endedWithError){
+        endedWithError = false;
+        return; // el mensaje de error se queda visible hasta el siguiente dictado
+      }
       setListeningUI(false);
     };
   }
@@ -605,6 +613,7 @@
     currentLabel = label;
     wantListening = true;
     userInitiatedStop = false;
+    endedWithError = false;
     try {
       recognition.start();
       setListeningUI(true);
