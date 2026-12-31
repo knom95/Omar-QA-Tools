@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="es-MX">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Permiso de micrófono — Dictado por Voz</title>
+<link rel="stylesheet" href="sidepanel.css">
+<style>
+  body{ display:flex; align-items:center; justify-content:center; min-height:100vh; }
+  .card{ max-width: 460px; width: 100%; text-align:center; }
+  .big-icon{ font-size: 40px; margin-bottom: 6px; }
+  .state{ font-size: 14px; color: var(--text-dim); margin: 14px 0 18px; line-height:1.6; }
+  .state.ok{ color: var(--ok); }
+  .state.err{ color: var(--danger); }
+  .actions{ display:flex; gap:10px; justify-content:center; flex-wrap: wrap; }
+</style>
+</head>
+<body>
+  <div class="panel card">
+    <div class="big-icon">🎤</div>
+    <h1 style="font-size:17px; margin:0 0 6px;">Permiso de micrófono para Dictado por Voz</h1>
+    <p style="font-size:13px; color:var(--text-dim); margin:0;">
+      El panel lateral de Chrome/Edge no puede mostrar el aviso de permiso de micrófono directamente,
+      así que lo pedimos aquí, en una pestaña normal. Es un paso único: una vez concedido,
+      el panel lateral ya podrá dictar.
+    </p>
+    <div class="state" id="state">Haz clic en el botón para pedir el permiso.</div>
+    <div class="actions">
+      <button id="askBtn">🎤 Solicitar permiso de micrófono</button>
+    </div>
+  </div>
+  <script src="permission.js"></script>
+</body>
+</html>
