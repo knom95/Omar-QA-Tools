@@ -79,6 +79,7 @@
   // ---------- Estado del reconocimiento de voz ----------
   let recognition = null;
   let wantListening = false;     // el usuario quiere seguir escuchando
+  let endedWithError = false;    // el navegador lanza onend después de onerror; conserva el mensaje
   let userInitiatedStop = false; // distingue stop manual de un cierre inesperado del navegador
   let currentTarget = transcriptEl;
   let currentLabel = 'el cuadro principal';
@@ -172,6 +173,10 @@
 
     flushDictationBuffer(el, state, buffer);
     el.scrollTop = el.scrollHeight;
+
+    // Cambiar .value por código no dispara 'input', así que lo dictado se guarda aquí
+    const slot = slots.find(s => s.el === el);
+    if (slot) safeSave(slot.num, el.value);
   }
 
   function clearAllInterims(){
@@ -232,6 +237,7 @@
 
     recognition.onerror = function(event){
       if (event.error === 'no-speech') return;
+      endedWithError = true;
       userInitiatedStop = true;
       let msg;
       if (event.error === 'not-allowed' || event.error === 'service-not-allowed'){
@@ -263,6 +269,10 @@
       }
       wantListening = false;
       userInitiatedStop = false;
+      if (endedWithError){
+        endedWithError = false;
+        return; // el mensaje de error se queda visible hasta el siguiente dictado
+      }
       setListeningUI(false);
     };
   }
@@ -313,6 +323,7 @@
     currentLabel = label;
     wantListening = true;
     userInitiatedStop = false;
+    endedWithError = false;
     try {
       recognition.start();
       setListeningUI(true);
