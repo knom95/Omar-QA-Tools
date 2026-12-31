@@ -318,10 +318,9 @@
   <div class="footer-note">
     <strong>Cómo funciona:</strong> usa la Web Speech API del navegador (requiere conexión a internet y permiso de micrófono la primera vez). El texto nuevo dictado se <strong>agrega al final</strong> del cuadro activo; puedes editar libremente con el mouse/teclado en cualquier momento.
     <br><strong>Cuadro principal:</strong> tecla <kbd>T</kbd> alterna dictado. <strong>Textos rápidos 1–5:</strong> cada uno tiene su propio botón 🎤 para dictar o editar directamente ahí; el botón "↓" copia lo que tengas en el cuadro principal hacia ese Texto rápido. Presionar la tecla numérica <kbd>1</kbd>–<kbd>5</kbd> copia el contenido de ese Texto rápido al portapapeles al instante.
-    <br><strong>Guardado:</strong> el botón 💾 de cada Texto rápido (o "Guardar todos") lo guarda en este navegador (localStorage) para que no se pierda entre visitas; también se autoguarda mientras escribes o dictas. Esto persiste si abres este archivo directamente en Chrome/Edge; si algún día lo ves embebido dentro de la interfaz de Claude en vez de como archivo abierto en tu navegador, ese guardado podría no conservarse — abrir el .html directamente es lo más seguro para tus textos frecuentes.
+    <br><strong>Guardado:</strong> el botón 💾 de cada Texto rápido (o "Guardar todos") lo guarda en este navegador (localStorage) para que no se pierda entre visitas; también se autoguarda mientras escribes o dictas. Para conservarlos, abre siempre este archivo en el mismo navegador.
     <br><strong>Comandos de voz:</strong> di <strong>"enter"</strong> mientras dictas para hacer un salto de línea, o <strong>"viñeta"</strong> para iniciar una línea con formato de viñeta (•). Estando dentro de una viñeta, decir <strong>"enter"</strong> hace el salto de línea y también termina esa viñeta (la siguiente línea ya no lleva viñeta, a menos que digas "viñeta" otra vez). Estos comandos funcionan igual en el cuadro principal y en cada Texto rápido; como son cuadros de texto simple, la viñeta se inserta como el carácter "• " (funciona bien al copiar/pegar en casi cualquier lugar).
     <br><strong>Nota sobre atajos:</strong> si el cursor está dentro de cualquier cuadro de texto, las teclas T/1–5 se escriben como caracteres normales. Haz clic fuera (o <kbd>Esc</kbd>) para volver a usar los atajos.
-    <br><strong>Ideas para seguir mejorando:</strong> más comandos de voz (por ejemplo "coma", "punto", "nueva viñeta" para continuar la lista automáticamente), exportar todo a .docx, renombrar cada Texto rápido, historial de tomas. Dime cuál priorizamos.
   </div>
 
 </div>
@@ -506,6 +505,10 @@
 
     flushDictationBuffer(el, state, buffer);
     el.scrollTop = el.scrollHeight;
+
+    // Cambiar .value por código no dispara 'input', así que lo dictado se guarda aquí
+    const slot = slots.find(s => s.el === el);
+    if (slot) safeSave(slot.num, el.value);
   }
 
   function clearAllInterims(){
