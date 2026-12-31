@@ -1,0 +1,669 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>QA Evidence Board v6</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=DM+Sans:wght@300;400;500;600&display=swap');
+  :root {
+    --bg:#0f0f0f; --surface:#1a1a1a; --surface2:#252525;
+    --border:#2e2e2e; --orange:#f97316; --orange-dim:rgba(249,115,22,.15);
+    --green:#22c55e; --red:#ef4444; --text:#e5e5e5; --muted:#555;
+  }
+  *{margin:0;padding:0;box-sizing:border-box;}
+  body{background:var(--bg);color:var(--text);font-family:'DM Sans',sans-serif;height:100vh;display:flex;flex-direction:column;overflow:hidden;user-select:none;}
+
+  /* TOP BAR */
+  #topbar{display:flex;align-items:flex-end;gap:7px;padding:7px 12px 0;background:var(--surface);border-bottom:1px solid var(--border);flex-shrink:0;min-height:52px;z-index:100;}
+  .logo{font-family:'Space Mono',monospace;font-size:11px;font-weight:700;color:var(--orange);letter-spacing:.06em;padding-bottom:8px;margin-right:3px;}
+  .sep{width:1px;height:26px;background:var(--border);margin-bottom:8px;}
+  .tb-item{display:flex;flex-direction:column;align-items:center;gap:2px;padding-bottom:4px;}
+  .tb-item .sc{font-family:'Space Mono',monospace;font-size:8px;color:var(--muted);line-height:1;}
+  .grid-btn{background:var(--surface2);border:1px solid var(--border);color:var(--muted);border-radius:5px;padding:3px 7px;font-size:10px;cursor:pointer;font-family:'Space Mono',monospace;height:26px;display:flex;align-items:center;transition:all .15s;}
+  .grid-btn:hover{border-color:var(--orange);color:var(--orange);}
+  .grid-btn.active{background:var(--orange-dim);border-color:var(--orange);color:var(--orange);}
+  .tool-btn{width:28px;height:26px;display:flex;align-items:center;justify-content:center;background:transparent;border:1px solid transparent;border-radius:5px;cursor:pointer;color:var(--muted);transition:all .15s;}
+  .tool-btn:hover{background:var(--surface2);color:var(--text);}
+  .tool-btn.active{background:var(--orange-dim);border-color:var(--orange);color:var(--orange);}
+  .tool-btn svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;}
+
+  /* COLOR+SIZE DROPDOWN */
+  .cs-wrap{position:relative;display:flex;align-items:center;height:26px;}
+  .cs-trigger{width:18px;height:18px;border-radius:50%;cursor:pointer;border:2px solid rgba(255,255,255,.25);transition:border-color .15s,transform .1s;flex-shrink:0;}
+  .cs-trigger:hover{border-color:rgba(255,255,255,.6);transform:scale(1.1);}
+  .cs-panel{display:none;position:absolute;top:calc(100% + 8px);left:50%;transform:translateX(-50%);background:#1e1e1e;border:1px solid var(--border);border-radius:10px;padding:10px 12px;z-index:300;box-shadow:0 8px 24px rgba(0,0,0,.7);min-width:130px;flex-direction:column;gap:10px;}
+  .cs-panel.open{display:flex;}
+  .cs-label{font-family:'Space Mono',monospace;font-size:8px;color:var(--muted);letter-spacing:.05em;}
+  .cs-colors{display:flex;gap:6px;align-items:center;}
+  .cs-swatch{width:20px;height:20px;border-radius:50%;cursor:pointer;border:2px solid transparent;transition:all .15s;}
+  .cs-swatch:hover{transform:scale(1.15);}
+  .cs-swatch.active{border-color:#fff;transform:scale(1.15);}
+  .cs-sizes{display:flex;gap:8px;align-items:center;}
+  .cs-dot{border-radius:50%;cursor:pointer;transition:all .15s;flex-shrink:0;}
+  .cs-dot.active{outline:2px solid #fff;outline-offset:2px;}
+
+  .action-btn{display:flex;align-items:center;gap:4px;padding:3px 10px;border-radius:6px;font-size:10px;font-family:'DM Sans',sans-serif;font-weight:600;cursor:pointer;transition:all .15s;border:1px solid;height:26px;}
+  .btn-copy{background:var(--orange-dim);border-color:var(--orange);color:var(--orange);}
+  .btn-copy:hover{background:var(--orange);color:#000;}
+  .btn-clear{background:transparent;border-color:var(--border);color:var(--muted);}
+  .btn-clear:hover{border-color:var(--red);color:var(--red);}
+  .spacer{flex:1;}
+
+  /* WORKSPACE */
+  #workspace{flex:1;display:flex;align-items:center;justify-content:center;padding:14px;position:relative;overflow:hidden;}
+  #outer-frame{position:relative;background:#000;border:3px solid var(--orange);border-radius:18px;padding:10px;box-shadow:0 0 40px rgba(249,115,22,.1);}
+  #capture-grid{display:grid;gap:8px;border-radius:10px;}
+
+  /* SLOTS */
+  .capture-slot{position:relative;background:#0c0c0c;border:2px dashed var(--orange);border-radius:11px;overflow:hidden;transition:border-color .2s,box-shadow .2s;}
+  .capture-slot.has-image{border-color:var(--green);}
+  .capture-slot.selected{box-shadow:0 0 0 2px var(--orange),0 0 14px rgba(249,115,22,.25);}
+
+  /* Each slot has a canvas that IS the image display */
+  .slot-canvas{position:absolute;inset:0;width:100%;height:100%;display:none;}
+  .slot-canvas.pan-active{cursor:grab;}
+  .slot-canvas.pan-active:active{cursor:grabbing;}
+
+  /* Empty state overlay */
+  .slot-empty{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;pointer-events:none;}
+  .slot-empty-icon{font-size:20px;opacity:.2;}
+  .slot-empty-label{font-family:'Space Mono',monospace;font-size:9px;color:var(--muted);text-align:center;line-height:1.6;}
+  .slot-add-btn{width:28px;height:28px;border-radius:50%;background:var(--surface2);border:1px solid var(--border);color:var(--muted);font-size:18px;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:all .15s;z-index:5;line-height:1;}
+  .slot-add-btn:hover{background:var(--orange-dim);border-color:var(--orange);color:var(--orange);}
+
+  .slot-env{position:absolute;top:7px;left:7px;z-index:20;}
+  .slot-env select{appearance:none;background:rgba(34,197,94,.15);border:1px solid var(--green);color:var(--green);font-family:'Space Mono',monospace;font-size:9px;border-radius:5px;padding:3px 18px 3px 6px;cursor:pointer;outline:none;}
+  .slot-env::after{content:'▾';position:absolute;right:5px;top:50%;transform:translateY(-50%);color:var(--green);font-size:9px;pointer-events:none;}
+  .slot-env select option{background:#1a1a1a;color:var(--text);}
+
+  .slot-toolbar{position:absolute;bottom:7px;left:50%;transform:translateX(-50%);display:flex;gap:2px;background:rgba(0,0,0,.9);border:1px solid var(--border);border-radius:7px;padding:3px 5px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:15;white-space:nowrap;}
+  .capture-slot:hover .slot-toolbar{opacity:1;pointer-events:all;}
+  .slot-tb-btn{background:transparent;border:none;color:var(--muted);font-size:11px;cursor:pointer;padding:3px 5px;border-radius:4px;transition:all .15s;font-family:'DM Sans',sans-serif;display:flex;align-items:center;gap:2px;}
+  .slot-tb-btn:hover{background:#2a2a2a;color:var(--text);}
+  .slot-tb-btn.zi:hover{color:var(--green);}
+  .slot-tb-btn.zo:hover{color:#3b82f6;}
+  .slot-tb-btn.vw:hover{color:var(--orange);}
+  .slot-tb-btn.rs:hover{color:#a855f7;}
+  .slot-tb-btn.rm:hover{color:var(--red);}
+  .slot-file-input{display:none;}
+
+  /* Annotation canvas */
+  #ann-canvas{position:absolute;inset:0;pointer-events:none;z-index:50;border-radius:15px;}
+  #ann-canvas.draw-mode{pointer-events:all;cursor:crosshair;}
+
+  /* STATUS */
+  #statusbar{display:flex;align-items:center;gap:10px;padding:5px 12px;background:var(--surface);border-top:1px solid var(--border);font-size:9px;color:var(--muted);font-family:'Space Mono',monospace;flex-shrink:0;}
+  #statusbar b{color:var(--text);}
+  .sdot{width:5px;height:5px;border-radius:50%;background:var(--green);box-shadow:0 0 5px var(--green);}
+  #toast{position:fixed;bottom:42px;left:50%;transform:translateX(-50%);background:var(--surface);border:1px solid var(--green);color:var(--green);padding:6px 14px;border-radius:6px;font-size:10px;font-family:'Space Mono',monospace;opacity:0;transition:opacity .3s;pointer-events:none;z-index:999;}
+  #toast.show{opacity:1;}
+
+  /* ZOOM MODAL */
+  #zoom-modal{display:none;position:fixed;inset:0;background:rgba(0,0,0,.92);z-index:500;flex-direction:column;align-items:center;justify-content:center;}
+  #zoom-modal.open{display:flex;}
+  #zoom-toolbar{display:flex;gap:5px;align-items:center;padding:5px 10px;border-radius:7px;background:rgba(28,28,28,.96);border:1px solid var(--border);margin-bottom:9px;}
+  .zm-btn{background:transparent;border:1px solid var(--border);color:var(--muted);border-radius:5px;padding:3px 9px;font-size:10px;cursor:pointer;font-family:'DM Sans',sans-serif;transition:all .15s;}
+  .zm-btn:hover{border-color:var(--orange);color:var(--orange);}
+  .zm-btn.close-zm:hover{border-color:var(--red);color:var(--red);}
+  #zoom-viewport{position:relative;width:90vw;height:82vh;overflow:hidden;border-radius:12px;border:2px solid var(--orange);box-shadow:0 0 60px rgba(249,115,22,.2);cursor:grab;}
+  #zoom-viewport:active{cursor:grabbing;}
+  #zoom-viewport img{position:absolute;transform-origin:0 0;pointer-events:none;-webkit-user-drag:none;}
+</style>
+</head>
+<body>
+
+<div id="topbar">
+  <div class="logo">QA·BOARD</div>
+  <div class="sep"></div>
+  <div class="tb-item"><button class="grid-btn active" onclick="setGrid(1,1,this)">1×1</button><span class="sc">1</span></div>
+  <div class="tb-item"><button class="grid-btn" onclick="setGrid(1,2,this)">1×2</button><span class="sc">2</span></div>
+  <div class="tb-item"><button class="grid-btn" onclick="setGrid(2,2,this)">2×2</button><span class="sc">3</span></div>
+  <div class="tb-item"><button class="grid-btn" onclick="setGrid(2,3,this)">2×3</button><span class="sc">4</span></div>
+  <div class="sep"></div>
+  <div class="tb-item">
+    <button class="tool-btn active" id="tool-pointer" onclick="setTool('pointer')">
+      <svg viewBox="0 0 16 16"><path d="M3 1l10 6.5-5 1.2L6.5 14z"/></svg>
+    </button><span class="sc">P</span>
+  </div>
+  <div class="tb-item">
+    <button class="tool-btn" id="tool-pen" onclick="setTool('pen')">
+      <svg viewBox="0 0 16 16"><path d="M11 2.5l2.5 2.5L5 13.5H2.5V11z"/><line x1="9" y1="4.5" x2="11.5" y2="7"/></svg>
+    </button><span class="sc">L</span>
+  </div>
+  <div class="tb-item">
+    <button class="tool-btn" id="tool-line" onclick="setTool('line')">
+      <svg viewBox="0 0 16 16"><line x1="2" y1="14" x2="14" y2="2"/></svg>
+    </button><span class="sc">N</span>
+  </div>
+
+    <div class="tb-item">
+    <button class="tool-btn" id="tool-arrow" onclick="setTool('arrow')">
+      <svg viewBox="0 0 16 16"><line x1="2.5" y1="13.5" x2="12.5" y2="3.5"/><polyline points="7,3.5 12.5,3.5 12.5,9"/></svg>
+    </button><span class="sc">F</span>
+  </div>
+  <div class="tb-item">
+    <button class="tool-btn" id="tool-rect" onclick="setTool('rect')">
+      <svg viewBox="0 0 16 16"><rect x="2.5" y="4" width="11" height="8" rx="1.5"/></svg>
+    </button><span class="sc">R</span>
+  </div>
+  <div class="tb-item">
+    <button class="tool-btn" id="tool-circle" onclick="setTool('circle')">
+      <svg viewBox="0 0 16 16"><circle cx="8" cy="8" r="5.5"/></svg>
+    </button><span class="sc">C</span>
+  </div>
+  <div class="sep"></div>
+  <div class="tb-item">
+    <div class="cs-wrap" id="csWrap">
+      <div class="cs-trigger" id="csTrigger" onclick="toggleCS(event)"></div>
+      <div class="cs-panel" id="csPanel">
+        <div class="cs-label">COLOR</div>
+        <div class="cs-colors">
+          <div class="cs-swatch active" style="background:#f97316" data-c="#f97316" onclick="pickColor(this)"></div>
+          <div class="cs-swatch" style="background:#ef4444" data-c="#ef4444" onclick="pickColor(this)"></div>
+          <div class="cs-swatch" style="background:#22c55e" data-c="#22c55e" onclick="pickColor(this)"></div>
+        </div>
+        <div class="cs-label" style="margin-top:4px">GROSOR</div>
+        <div class="cs-sizes" id="csSizes"></div>
+      </div>
+    </div>
+    <span class="sc">&nbsp;</span>
+  </div>
+  <div class="sep"></div>
+  <div class="tb-item">
+    <button class="tool-btn" onclick="undo()">
+      <svg viewBox="0 0 16 16"><path d="M3 7a5 5 0 1 1 .9 2.9"/><polyline points="1,4 3,7 6,5"/></svg>
+    </button><span class="sc">Z</span>
+  </div>
+  <div class="tb-item">
+    <button class="tool-btn" onclick="redo()">
+      <svg viewBox="0 0 16 16"><path d="M13 7a5 5 0 1 0-.9 2.9"/><polyline points="15,4 13,7 10,5"/></svg>
+    </button><span class="sc">X</span>
+  </div>
+  <div class="spacer"></div>
+  <div class="tb-item"><button class="action-btn btn-copy" onclick="copyBoard()">📋 Copiar</button><span class="sc">Space</span></div>
+  <div class="tb-item"><button class="action-btn btn-clear" onclick="clearAnnotations()">Limpiar</button><span class="sc">Supr</span></div>
+</div>
+
+<div id="workspace">
+  <div id="outer-frame">
+    <div id="capture-grid"></div>
+    <canvas id="ann-canvas"></canvas>
+  </div>
+</div>
+
+<div id="statusbar">
+  <div class="sdot"></div>
+  <span>Herramienta: <b id="st-tool">Puntero</b></span>
+  <span>Color: <b id="st-color">#f97316</b></span>
+  <span>Capturas: <b id="st-caps">0</b></span>
+  <span id="st-slot" style="color:var(--orange)"></span>
+</div>
+<div id="toast"></div>
+
+<div id="zoom-modal">
+  <div id="zoom-toolbar">
+    <button class="zm-btn" onclick="zoomMod(1.25)">＋ Zoom</button>
+    <button class="zm-btn" onclick="zoomMod(0.8)">－ Zoom</button>
+    <button class="zm-btn" onclick="resetZM()">↺ Resetear</button>
+    <button class="zm-btn close-zm" onclick="closeZoom()">✕ Cerrar</button>
+  </div>
+  <div id="zoom-viewport"><img id="zoom-img" src="" alt=""></div>
+</div>
+
+<script>
+/* ═══ STATE ═══ */
+let tool = 'pointer';
+let color = '#f97316', size = 2;
+let isDrawing = false, startX, startY;
+let gridCfg = {rows:1,cols:1}, slotCount = 1;
+let selectedSlot = null;
+let histSnaps = [], histIdx = -1;
+
+// Per-slot state: image bitmap + view params
+// slotData[i] = { img: HTMLImageElement|null, zoom, panX, panY }
+// panX/panY = offset of the image centre from slot centre (CSS pixels)
+const slotData = {};
+
+const annCanvas = document.getElementById('ann-canvas');
+const annCtx    = annCanvas.getContext('2d');
+const frame     = document.getElementById('outer-frame');
+const gridEl    = document.getElementById('capture-grid');
+
+const ENV_OPTIONS  = ['Ambiente','Stage','Ephymero','Producción','Figma'];
+const SIZE_PRESETS = [2, 5, 10];
+const toolNames    = {pointer:'Puntero',pen:'Lápiz',line:'Línea',arrow:'Flecha',rect:'Rectángulo',circle:'Círculo'};
+
+/* ═══ COLOR / SIZE ═══ */
+function updateTrigger(){ document.getElementById('csTrigger').style.background = color; }
+function toggleCS(e){ e.stopPropagation(); document.getElementById('csPanel').classList.toggle('open'); renderDots(); }
+document.addEventListener('click', e => { if(!document.getElementById('csWrap').contains(e.target)) document.getElementById('csPanel').classList.remove('open'); });
+function pickColor(el){
+  color = el.dataset.c;
+  document.querySelectorAll('.cs-swatch').forEach(s=>s.classList.remove('active')); el.classList.add('active');
+  document.getElementById('st-color').textContent = color; updateTrigger(); renderDots();
+}
+function renderDots(){
+  const c = document.getElementById('csSizes'); c.innerHTML='';
+  SIZE_PRESETS.forEach((s,i)=>{
+    const d=document.createElement('div');
+    d.className='cs-dot'+(size===s?' active':'');
+    d.style.cssText=`width:${8+i*5}px;height:${8+i*5}px;background:${color}`;
+    d.onclick=()=>{ size=s; renderDots(); }; c.appendChild(d);
+  });
+}
+updateTrigger(); renderDots();
+
+/* ═══ SLOT CANVAS RENDER ═══
+   Each slot has a <canvas> that shows the image with current zoom+pan.
+   This IS the ground truth — both the UI and the export read from it.
+*/
+function getSlotCanvas(i){
+  return gridEl.querySelector(`.slot-canvas[data-sc="${i}"]`);
+}
+
+function drawSlotCanvas(i){
+  const sc = getSlotCanvas(i); if(!sc) return;
+  const sd = slotData[i];      if(!sd||!sd.img) return;
+  const dpr = window.devicePixelRatio || 2;
+  const W = sc.width, H = sc.height; // physical pixels
+  const cssW = W / dpr, cssH = H / dpr; // logical CSS pixels
+  const ctx2 = sc.getContext('2d');
+  ctx2.clearRect(0,0,W,H);
+  const img = sd.img;
+  const iw = img.naturalWidth, ih = img.naturalHeight;
+  if(!iw||!ih) return;
+  // Scale based on CSS size, then convert coords to physical pixels
+  const scale = Math.min(cssW/iw, cssH/ih) * sd.zoom * dpr;
+  const rw = iw * scale, rh = ih * scale;
+  const dx = (W - rw) / 2 + sd.panX * dpr;
+  const dy = (H - rh) / 2 + sd.panY * dpr;
+  ctx2.drawImage(img, dx, dy, rw, rh);
+}
+
+function resizeSlotCanvas(i){
+  const sc = getSlotCanvas(i); if(!sc) return;
+  const slot = sc.parentElement;
+  const r = slot.getBoundingClientRect();
+  const dpr = window.devicePixelRatio || 2;
+  sc.width  = Math.round(r.width  * dpr);
+  sc.height = Math.round(r.height * dpr);
+  sc.style.width  = r.width  + 'px';
+  sc.style.height = r.height + 'px';
+  drawSlotCanvas(i);
+}
+
+/* ═══ GRID ═══ */
+function setGrid(rows, cols, btn){
+  gridCfg = {rows, cols}; slotCount = rows*cols;
+  document.querySelectorAll('.grid-btn').forEach(b=>b.classList.remove('active'));
+  if(btn) btn.classList.add('active');
+  // Clear all slot data
+  for(const k in slotData) delete slotData[k];
+  selectedSlot = null;
+  annCtx.clearRect(0,0,annCanvas.width,annCanvas.height);
+  histSnaps=[]; histIdx=-1;
+  buildGrid();
+  // Default to pointer when changing grid
+  setTool('pointer');
+}
+
+function buildGrid(){
+  gridEl.innerHTML = '';
+  gridEl.style.gridTemplateColumns = `repeat(${gridCfg.cols},1fr)`;
+  gridEl.style.gridTemplateRows    = `repeat(${gridCfg.rows},1fr)`;
+
+  const is1x1  = gridCfg.rows === 1 && gridCfg.cols === 1;
+  const maxW  = is1x1 ? window.innerWidth - 40 : Math.min(window.innerWidth - 60, 960);
+  const maxH  = window.innerHeight - 130;
+  const slotW = Math.floor((maxW - gridCfg.cols*8 - 20) / gridCfg.cols);
+  const slotH = Math.floor((maxH - gridCfg.rows*8 - 20) / gridCfg.rows);
+  // 1x1: full viewport rectangle; multi: square based on available space, no px cap
+  const slotFinalW = is1x1 ? slotW : Math.min(slotW, slotH);
+  const slotFinalH = is1x1 ? slotH : slotFinalW;
+
+  for(let i=0; i<slotCount; i++){
+    slotData[i] = {img:null, zoom:1, panX:0, panY:0};
+
+    const slot = document.createElement('div');
+    slot.className = 'capture-slot'; slot.dataset.index = i;
+    slot.style.width = slotFinalW+'px'; slot.style.height = slotFinalH+'px';
+
+    // Env dropdown
+    const envWrap = document.createElement('div'); envWrap.className='slot-env';
+    const sel = document.createElement('select'); sel.dataset.slotEnv=i;
+    ENV_OPTIONS.forEach((o,oi)=>{ const op=document.createElement('option'); op.value=oi===0?'':o; op.textContent=o; sel.appendChild(op); });
+    sel.addEventListener('click',e=>e.stopPropagation());
+    envWrap.appendChild(sel); slot.appendChild(envWrap);
+
+    // Slot canvas (image display)
+    const sc = document.createElement('canvas');
+    sc.className='slot-canvas'; sc.dataset.sc=i;
+    slot.appendChild(sc);
+
+    // Empty state
+    const empty=document.createElement('div'); empty.className='slot-empty';
+    empty.innerHTML=`<div class="slot-empty-icon">📷</div><div class="slot-empty-label">Ctrl+V o (+) para cargar<br>Captura ${i+1}</div>`;
+    const addBtn=document.createElement('button'); addBtn.className='slot-add-btn'; addBtn.textContent='+';
+    addBtn.addEventListener('click',e=>{e.stopPropagation();triggerFile(i);});
+    empty.appendChild(addBtn); slot.appendChild(empty);
+
+    // Toolbar
+    const tb=document.createElement('div'); tb.className='slot-toolbar';
+    tb.innerHTML=`<button class="slot-tb-btn zi" onclick="zoomSlot(${i},1.25)">🔍+</button><button class="slot-tb-btn zo" onclick="zoomSlot(${i},0.8)">🔍−</button><button class="slot-tb-btn vw" onclick="openZoom(${i})">⛶</button><button class="slot-tb-btn rs" onclick="resetSlot(${i})">↺</button><button class="slot-tb-btn rm" onclick="removeSlot(${i})">✕</button>`;
+    slot.appendChild(tb);
+
+    // File input
+    const fi=document.createElement('input'); fi.type='file'; fi.className='slot-file-input'; fi.accept='image/*'; fi.dataset.si=i;
+    fi.addEventListener('change',e=>{ if(e.target.files[0]) loadFile(i,e.target.files[0]); }); slot.appendChild(fi);
+
+    // Click → select slot
+    slot.addEventListener('click',e=>{
+      if(e.target.closest('.slot-env,.slot-add-btn,.slot-toolbar,.slot-tb-btn')) return;
+      selectSlot(i);
+    });
+    // Drag & drop
+    slot.addEventListener('dragover',e=>e.preventDefault());
+    slot.addEventListener('drop',e=>{ e.preventDefault(); const f=e.dataTransfer.files[0]; if(f&&f.type.startsWith('image/')) loadFile(i,f); });
+
+    gridEl.appendChild(slot);
+    // Size canvas after DOM insertion
+    setTimeout(()=>resizeSlotCanvas(i), 0);
+  }
+
+  resizeAnnCanvas(); updateStatus();
+}
+
+/* ═══ PAN / ZOOM on slot canvas ═══ */
+let activePan = null; // {idx, startX, startY, startPanX, startPanY}
+
+document.addEventListener('mousedown', e=>{
+  if(tool!=='pointer') return;
+  const sc = e.target.closest('.slot-canvas');
+  if(!sc) return;
+  const i = parseInt(sc.dataset.sc);
+  if(!slotData[i]||!slotData[i].img) return;
+  const r=sc.getBoundingClientRect();
+  activePan={idx:i, startX:e.clientX, startY:e.clientY, startPanX:slotData[i].panX, startPanY:slotData[i].panY};
+  sc.style.cursor='grabbing';
+  e.preventDefault();
+});
+document.addEventListener('mousemove', e=>{
+  if(!activePan) return;
+  const i=activePan.idx;
+  slotData[i].panX = activePan.startPanX + (e.clientX-activePan.startX);
+  slotData[i].panY = activePan.startPanY + (e.clientY-activePan.startY);
+  drawSlotCanvas(i);
+});
+document.addEventListener('mouseup', ()=>{
+  if(!activePan) return;
+  const sc=getSlotCanvas(activePan.idx);
+  if(sc) sc.style.cursor=tool==='pointer'&&slotData[activePan.idx]?.img?'grab':'default';
+  activePan=null;
+});
+
+function zoomSlot(i,f){
+  const sd=slotData[i]; if(!sd||!sd.img) return;
+  sd.zoom=Math.max(0.1,Math.min(10,sd.zoom*f));
+  drawSlotCanvas(i);
+}
+function resetSlot(i){
+  const sd=slotData[i]; if(!sd) return;
+  sd.zoom=1; sd.panX=0; sd.panY=0; drawSlotCanvas(i);
+}
+function triggerFile(i){ document.querySelector(`.slot-file-input[data-si="${i}"]`)?.click(); }
+function selectSlot(i){
+  const prev=selectedSlot;
+  if(prev!==null) gridEl.querySelector(`[data-index="${prev}"]`)?.classList.remove('selected');
+  if(prev===i){ selectedSlot=null; updateStatus(); return; }
+  selectedSlot=i;
+  gridEl.querySelector(`[data-index="${i}"]`)?.classList.add('selected');
+  showToast(`Slot ${i+1} seleccionado — Ctrl+V para pegar`); updateStatus();
+}
+
+function loadFile(i,file){
+  const r=new FileReader();
+  r.onload=e=>{
+    const img=new Image();
+    img.onload=()=>{
+      slotData[i].img=img; slotData[i].zoom=1; slotData[i].panX=0; slotData[i].panY=0;
+      // Show canvas, hide empty
+      const sc=getSlotCanvas(i);
+      const slot=gridEl.querySelector(`[data-index="${i}"]`);
+      const empty=slot.querySelector('.slot-empty');
+      const wrap=getSlotCanvas(i);
+      resizeSlotCanvas(i);       // sets correct size first
+      drawSlotCanvas(i);
+      wrap.style.display='block';
+      empty.style.display='none';
+      slot.classList.add('has-image');
+      updateSlotCursor(i);
+      showToast(`Captura ${i+1} cargada ✓`); updateStatus();
+    };
+    img.src=e.target.result;
+  };
+  r.readAsDataURL(file);
+}
+
+function removeSlot(i){
+  slotData[i]={img:null,zoom:1,panX:0,panY:0};
+  if(selectedSlot===i){ selectedSlot=null; }
+  const slot=gridEl.querySelector(`[data-index="${i}"]`); if(!slot) return;
+  const sc=getSlotCanvas(i); sc.style.display='none';
+  const ctx2=sc.getContext('2d'); ctx2.clearRect(0,0,sc.width,sc.height);
+  slot.querySelector('.slot-empty').style.display='flex';
+  slot.classList.remove('has-image','selected');
+  updateStatus();
+}
+
+function updateSlotCursor(i){
+  const sc=getSlotCanvas(i); if(!sc) return;
+  sc.style.cursor=(tool==='pointer'&&slotData[i]?.img)?'grab':'default';
+}
+
+/* ═══ ZOOM MODAL ═══ */
+let mZ=1,mPX=0,mPY=0,mPanning=false,mPS=null;
+function openZoom(i){
+  const sd=slotData[i]; if(!sd||!sd.img) return;
+  // Export current slot canvas as modal source
+  const sc=getSlotCanvas(i);
+  document.getElementById('zoom-img').src=sc.toDataURL();
+  mZ=1;mPX=0;mPY=0;applyMT();
+  document.getElementById('zoom-modal').classList.add('open');
+}
+function closeZoom(){ document.getElementById('zoom-modal').classList.remove('open'); }
+function zoomMod(f){ mZ=Math.max(0.1,Math.min(10,mZ*f)); applyMT(); }
+function resetZM(){ mZ=1;mPX=0;mPY=0;applyMT(); }
+function applyMT(){ document.getElementById('zoom-img').style.transform=`translate(${mPX}px,${mPY}px) scale(${mZ})`; }
+const vp=document.getElementById('zoom-viewport');
+vp.addEventListener('mousedown',e=>{ mPanning=true; mPS={x:e.clientX-mPX,y:e.clientY-mPY}; vp.style.cursor='grabbing'; });
+window.addEventListener('mousemove',e=>{ if(mPanning){mPX=e.clientX-mPS.x;mPY=e.clientY-mPS.y;applyMT();} });
+window.addEventListener('mouseup',()=>{ mPanning=false; vp.style.cursor='grab'; });
+vp.addEventListener('wheel',e=>{ e.preventDefault(); zoomMod(e.deltaY<0?1.1:0.9); },{passive:false});
+document.getElementById('zoom-modal').addEventListener('click',e=>{ if(e.target===document.getElementById('zoom-modal')) closeZoom(); });
+
+/* ═══ ANNOTATION CANVAS ═══ */
+function resizeAnnCanvas(){
+  const r=frame.getBoundingClientRect();
+  annCanvas.width=r.width; annCanvas.height=r.height;
+  annCanvas.style.width=r.width+'px'; annCanvas.style.height=r.height+'px';
+  if(histIdx>=0) restoreSnap(histSnaps[histIdx]);
+}
+
+/* ═══ TOOLS ═══ */
+function setTool(t){
+  tool=t;
+  document.querySelectorAll('.tool-btn').forEach(b=>b.classList.remove('active'));
+  document.getElementById('tool-'+t)?.classList.add('active');
+  annCanvas.className=(t==='pointer')?'':'draw-mode';
+  for(let i=0;i<slotCount;i++) updateSlotCursor(i);
+  document.getElementById('st-tool').textContent=toolNames[t]||t;
+}
+
+/* ═══ DRAWING ═══ */
+annCanvas.addEventListener('mousedown',sd_); annCanvas.addEventListener('mousemove',md_);
+annCanvas.addEventListener('mouseup',ed_);   annCanvas.addEventListener('mouseleave',ed_);
+annCanvas.addEventListener('touchstart',e=>{e.preventDefault();sd_(e.touches[0]);},{passive:false});
+annCanvas.addEventListener('touchmove', e=>{e.preventDefault();md_(e.touches[0]);},{passive:false});
+annCanvas.addEventListener('touchend',  ed_);
+
+function pos(e){ const r=annCanvas.getBoundingClientRect(); return{x:e.clientX-r.left,y:e.clientY-r.top}; }
+function sd_(e){ if(tool==='pointer') return; isDrawing=true; const p=pos(e); startX=p.x; startY=p.y; if(tool==='pen'){annCtx.beginPath();annCtx.moveTo(p.x,p.y);} }
+function md_(e){
+  if(!isDrawing) return; const p=pos(e);
+  annCtx.globalCompositeOperation='source-over'; annCtx.globalAlpha=1;
+  if(tool==='pen'){
+    annCtx.strokeStyle=color; annCtx.lineWidth=size; annCtx.lineCap='round'; annCtx.lineJoin='round';
+    annCtx.lineTo(p.x,p.y); annCtx.stroke();
+  } else {
+    if(histIdx>=0) restoreSnapSync(histSnaps[histIdx]); else annCtx.clearRect(0,0,annCanvas.width,annCanvas.height);
+    drawShape(tool,startX,startY,p.x,p.y);
+  }
+}
+function ed_(e){
+  if(!isDrawing) return; isDrawing=false;
+  if(['line','arrow','rect','circle'].includes(tool)&&e){
+    const p=pos(e);
+    if(histIdx>=0) restoreSnapSync(histSnaps[histIdx]); else annCtx.clearRect(0,0,annCanvas.width,annCanvas.height);
+    drawShape(tool,startX,startY,p.x,p.y);
+  }
+  saveSnap();
+}
+function drawShape(type,x1,y1,x2,y2){
+  annCtx.strokeStyle=color; annCtx.lineWidth=size; annCtx.lineCap='round'; annCtx.lineJoin='round';
+  if(type==='line'){
+    annCtx.beginPath(); annCtx.moveTo(x1,y1); annCtx.lineTo(x2,y2); annCtx.stroke();
+  } else if(type==='arrow'){
+    const hl=14,angle=Math.atan2(y2-y1,x2-x1);
+    annCtx.beginPath(); annCtx.moveTo(x1,y1); annCtx.lineTo(x2,y2);
+    annCtx.lineTo(x2-hl*Math.cos(angle-Math.PI/6),y2-hl*Math.sin(angle-Math.PI/6));
+    annCtx.moveTo(x2,y2); annCtx.lineTo(x2-hl*Math.cos(angle+Math.PI/6),y2-hl*Math.sin(angle+Math.PI/6));
+    annCtx.stroke();
+  } else if(type==='rect'){
+    annCtx.beginPath(); annCtx.strokeRect(x1,y1,x2-x1,y2-y1);
+  } else if(type==='circle'){
+    const cx=(x1+x2)/2,cy=(y1+y2)/2,rx=Math.abs(x2-x1)/2,ry=Math.abs(y2-y1)/2;
+    annCtx.beginPath(); annCtx.ellipse(cx,cy,rx,ry,0,0,2*Math.PI);
+    annCtx.globalAlpha=0.18; annCtx.fillStyle=color; annCtx.fill(); annCtx.globalAlpha=1; annCtx.stroke();
+  }
+}
+
+/* ═══ HISTORY ═══ */
+function saveSnap(){ histSnaps=histSnaps.slice(0,histIdx+1); histSnaps.push(annCanvas.toDataURL()); histIdx++; }
+function restoreSnap(d){ const im=new Image(); im.onload=()=>{annCtx.clearRect(0,0,annCanvas.width,annCanvas.height);annCtx.drawImage(im,0,0);}; im.src=d; }
+function restoreSnapSync(d){ const im=new Image(); im.src=d; annCtx.clearRect(0,0,annCanvas.width,annCanvas.height); if(im.complete) annCtx.drawImage(im,0,0); }
+function undo(){ if(histIdx<=0){annCtx.clearRect(0,0,annCanvas.width,annCanvas.height);histIdx=-1;return;} histIdx--;restoreSnap(histSnaps[histIdx]); }
+function redo(){ if(histIdx>=histSnaps.length-1)return; histIdx++;restoreSnap(histSnaps[histIdx]); }
+
+/* ═══ COPY — reads directly from slot canvases ═══ */
+async function copyBoard(){
+  const fr=frame.getBoundingClientRect();
+  const DPR=window.devicePixelRatio||2;
+  const off=document.createElement('canvas');
+  off.width=Math.round(fr.width*DPR); off.height=Math.round(fr.height*DPR);
+  const oc=off.getContext('2d');
+  oc.scale(DPR,DPR);
+
+  // Black background — no outer border
+  oc.fillStyle='#000'; oc.fillRect(0,0,fr.width,fr.height);
+
+  // Draw each slot's canvas directly
+  gridEl.querySelectorAll('.capture-slot').forEach(slot=>{
+    const idx=parseInt(slot.dataset.index);
+    const sr=slot.getBoundingClientRect();
+    const sx=sr.left-fr.left, sy=sr.top-fr.top, sw=sr.width, sh=sr.height;
+
+    // Slot background
+    oc.fillStyle='#0c0c0c'; oc.save(); oc.beginPath(); rr(oc,sx,sy,sw,sh,9); oc.fill(); oc.restore();
+
+    const sc=getSlotCanvas(idx);
+    if(sc&&sc.width>0&&sc.height>0&&slotData[idx]?.img){
+      // sc already has the correct pixels — draw it directly, no math needed
+      oc.save(); oc.beginPath(); rr(oc,sx,sy,sw,sh,9); oc.clip();
+      oc.drawImage(sc, sx, sy, sw, sh);
+      oc.restore();
+    }
+
+    // Env badge
+    const sel=slot.querySelector('select[data-slot-env]');
+    if(sel&&sel.value){
+      oc.fillStyle='rgba(34,197,94,0.92)'; oc.beginPath(); rr(oc,sx+7,sy+7,76,18,4); oc.fill();
+      oc.fillStyle='#000'; oc.font='bold 9px monospace'; oc.fillText(sel.value,sx+12,sy+19);
+    }
+  });
+
+  // Annotations on top
+  if(histIdx>=0){
+    await new Promise(res=>{
+      const ai=new Image(); ai.onload=()=>{ oc.drawImage(ai,0,0,fr.width,fr.height); res(); }; ai.src=histSnaps[histIdx];
+    });
+  }
+
+  off.toBlob(async blob=>{
+    try{ await navigator.clipboard.write([new ClipboardItem({'image/png':blob})]); showToast('✅ Copiado al portapapeles'); }
+    catch{ window.open(URL.createObjectURL(blob),'_blank'); showToast('📂 Abierto en nueva pestaña'); }
+  });
+}
+
+function rr(c,x,y,w,h,r){
+  c.beginPath(); c.moveTo(x+r,y); c.lineTo(x+w-r,y); c.quadraticCurveTo(x+w,y,x+w,y+r);
+  c.lineTo(x+w,y+h-r); c.quadraticCurveTo(x+w,y+h,x+w-r,y+h); c.lineTo(x+r,y+h);
+  c.quadraticCurveTo(x,y+h,x,y+h-r); c.lineTo(x,y+r); c.quadraticCurveTo(x,y,x+r,y); c.closePath();
+}
+
+/* ═══ CLEAR ═══ */
+function clearAnnotations(silent){ annCtx.clearRect(0,0,annCanvas.width,annCanvas.height); histSnaps=[]; histIdx=-1; if(!silent) showToast('Anotaciones eliminadas'); }
+
+/* ═══ PASTE ═══ */
+document.addEventListener('paste',e=>{
+  const items=e.clipboardData?.items; if(!items) return;
+  for(const item of items){
+    if(item.type.startsWith('image/')){
+      let t=selectedSlot;
+      if(t===null){ for(let i=0;i<slotCount;i++){if(!slotData[i]?.img){t=i;break;}} }
+      if(t===null) t=0;
+      loadFile(t,item.getAsFile()); break;
+    }
+  }
+});
+
+/* ═══ STATUS ═══ */
+function updateStatus(){
+  document.getElementById('st-caps').textContent=Object.values(slotData).filter(s=>s?.img).length;
+  document.getElementById('st-slot').textContent=selectedSlot!==null?`Slot ${selectedSlot+1} activo`:'';
+}
+function showToast(msg){ const t=document.getElementById('toast'); t.textContent=msg; t.classList.add('show'); setTimeout(()=>t.classList.remove('show'),2200); }
+
+/* ═══ KEYBOARD ═══ */
+document.addEventListener('keydown',e=>{
+  if(['INPUT','TEXTAREA','SELECT'].includes(document.activeElement.tagName)) return;
+  const k=e.key;
+  if(!e.ctrlKey){
+    if(k==='1') setGrid(1,1,document.querySelectorAll('.grid-btn')[0]);
+    if(k==='2') setGrid(1,2,document.querySelectorAll('.grid-btn')[1]);
+    if(k==='3') setGrid(2,2,document.querySelectorAll('.grid-btn')[2]);
+    if(k==='4') setGrid(2,3,document.querySelectorAll('.grid-btn')[3]);
+    if(k==='l'||k==='L') setTool('pen');
+    if(k==='n'||k==='N') setTool('line');
+    if(k==='f'||k==='F') setTool('arrow');
+    if(k==='r'||k==='R') setTool('rect');
+    if(k==='c'||k==='C') setTool('circle');
+    if(k==='p'||k==='P') setTool('pointer');
+    if(k==='z'||k==='Z') undo();
+    if(k==='x'||k==='X') redo();
+    if(k==='-'||k==='_'){ if(selectedSlot!==null) zoomSlot(selectedSlot,0.85); }
+    if(k==='+'||k==='='){ if(selectedSlot!==null) zoomSlot(selectedSlot,1.15); }
+    if(k===' '){ e.preventDefault(); copyBoard(); }
+    if(k==='Delete') clearAnnotations();
+    if(k==='Escape') closeZoom();
+  }
+  if(e.ctrlKey&&k==='z'){ e.preventDefault(); undo(); }
+  if(e.ctrlKey&&(k==='y'||(e.shiftKey&&k==='Z'))){ e.preventDefault(); redo(); }
+});
+
+/* ═══ INIT ═══ */
+setTool('pointer'); buildGrid();
+window.addEventListener('resize',()=>{ resizeAnnCanvas(); for(let i=0;i<slotCount;i++) resizeSlotCanvas(i); });
+</script>
+</body>
+</html>
